@@ -148,8 +148,8 @@ paint-order: stroke fill;
 
 <script>
 /* ===== YOUR LETTER: change these ===== */
-const TO = "Anyone";
-const LETTER = `<Hey, yes YOU! Happy Merry Jolly Holiday to you,  your fam, your pet, yourself, and to everyone who knows you>`;
+const TO = "GREETINGS HOMAN";
+const LETTER = `<Hey, yes YOU! Happy Merry Jolly Holiday to your FAMILY, your PETS, YOURSELF, and to EVERYONE WHO KNOWS YOU!>`;
 const GIF_FILE = "rickroll.gif";
 const MUSIC_FILE = "jingle-bell-rock.mp3";
 /* ===================================== */
@@ -201,7 +201,7 @@ function fireworks(count = 20){
 }
 
 /* ---------- fireworks that spell words, on a loop ---------- */
-const WORDS = ["⋆.ೃ࿔*:･", "·꙳⋆𖢔𖠰𖢔·꙳⋆","˙⋆✮⋆˚࿔","⋆. 𐂂 ˚","HOHO"];   // add your own words here
+const WORDS = ["⋆.ೃ࿔*:･", "·꙳⋆𖢔𖠰𖢔·꙳⋆","˙⋆✮⋆˚࿔","⋆. 𐂂 ˚","⋆✴︎˚｡⋆"];   // add your own words here
 let wordIndex = 0, show = null;
 
 function textBurst(word){
@@ -240,7 +240,7 @@ function startShow(){
     else burst(Math.random() * innerWidth, Math.random() * innerHeight * 0.55);
   };
   next();
-  show = setInterval(next, 900);                           // one burst per second, forever
+  show = setInterval(next, 1000);                           // one burst per second, forever
 }
 function stopShow(){ clearInterval(show); show = null; }
 
