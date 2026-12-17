@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A letter for you</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Courier+Prime&display=swap">
+<style>
+  @font-face {
+  font-family: 'StarDust';
+  src: url('stardust.ttf');
+}
+/* COLORS: change these to restyle everything */
+:root{
+  --pink:#ffd9e2;       /* paper and envelope */
+  --pink-deep:#f4b6c6;  /* envelope flap */
+  --maroon:#7a1f33;     /* ink, seal, button */
+  --sky-top:#070b24;
+  --sky-mid:#161a45;
+  --sky-low:#3a2150;
+  color-scheme:dark;
+}
+html,body{margin:0;min-height:100%}
+body{
+  background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-mid) 55%,var(--sky-low) 100%) fixed;
+  color:var(--pink);
+  font-family:'Courier Prime',Courier,'Segoe UI Symbol','Noto Sans Symbols 2',monospace;
+  overflow-x:hidden;
+}
+[hidden]{display:none!important}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#sky{z-index:0}
+#fx{z-index:5}
+#moon{position:fixed;top:6vh;right:8vw;width:80px;height:70px;border-radius:90%;
+  background:#fff3f6;box-shadow:0 0 40px 10px #ffd9e266,inset -14px -6px 0 0 #f4cfd9;z-index:0}
+main{position:relative;z-index:1;box-sizing:border-box;min-height:100vh;min-height:100dvh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+  padding:32px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:4px}
+
+/* envelope */
+#envelope{position:relative;width:min(360px,100%);aspect-ratio:1/1;border:0;padding:0;
+  background:var(--pink);box-shadow:0 14px 40px #0008;color:var(--maroon)}
+#flap{position:absolute;inset:0 0 auto;height:58%;background:var(--pink-deep);
+  clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .6s}
+#seal{position:absolute;left:50%;top:50%;translate:-50% -50%;width:80px;height:58px;border-radius:50%;
+  background:var(--maroon);color:var(--pink);display:grid;place-items:center;font-size:40px;
+  box-shadow:inset 0 0 0 30px #0003;transition:opacity .5s}
+#to{position:absolute;bottom:8%;left:8%;right:8%;text-align:center;font:600 40px/1.1 Stardust,cursive;-webkit-text-stroke: 1px #fff;
+paint-order: stroke fill;
+  text-shadow:0 0 10px rgb(255, 255, 255)}
+/* card turning: the envelope turns edge-on, then the letter turns in */
+#envelope{transition:transform .6s ease-in}
+#envelope.open{transform:perspective(600px) rotateY(-90deg)}
+@keyframes cardIn{from{transform:perspective(600px) rotateY(90deg)}to{transform:perspective(600px) rotateY(0)}}
+#sheet.flipin{animation:cardIn .7s ease-out, shimmer 3.5s ease-in-out infinite}
+
+/* letter */
+#sheet{box-sizing:border-box;width:min(360px,100%);min-height:300px;background:var(--pink);color:var(--maroon);
+  padding:36px 28px;box-shadow:0 14px 40px #0008;font-size:35px;line-height:1.0;
+  white-space:pre-wrap;overflow-wrap:anywhere;font-family: 'Stardust', 'Courier Prime', monospace;-webkit-text-stroke: 1.5px #fff;
+paint-order: stroke fill;
+  position:relative;transition:opacity 1s}
+#sheet.typing::after{content:"|";animation:fade .8s steps(1) infinite}
+@keyframes fade{50%{opacity:0}}
+.hint{margin:0;font-size:14px;text-align:justify;color:var(--pink-deep);text-shadow:0 0 4px #0006}
+.btn{background:var(--maroon);color:var(--pink);border:2px solid var(--pink);padding:10px 22px;border-radius:999px}
+.btn.ghost{background:none;border-color:currentColor;color:var(--pink)}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:justify}
+
+.pop{display:inline-block;opacity:0;animation:pop .8s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes pop{
+  0%  {opacity:0;transform:scale(.3);text-shadow:0 0 0 transparent}
+  45% {opacity:1;transform:scale(1.3);text-shadow:0 0 10px #fff,0 0 22px #ff2d6a,0 0 40px #ff2d6a}
+  100%{opacity:1;transform:scale(1);text-shadow:0 0 0 transparent}
+}
+/* shimmer sweeping across the paper */
+#sheet{
+  background:linear-gradient(105deg,transparent 35%,rgba(217, 146, 189, 0.966) 50%,transparent 65%) 0 0 / 250% 100% no-repeat, var(--pink);
+  animation:shimmer 3.5s ease-in-out infinite;
+}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:0% 0}}
+
+/* christmas hat on the moon */
+.hat{position:absolute;width:84px;left:-6px;top:-44px;transform:rotate(-16deg);filter:drop-shadow(0 2px 4px #0006)}
+
+/* the surprise fades in */
+@keyframes fadeIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+#surprise:not([hidden]){animation:fadeIn 2s ease-out both}
+/* frosty edges of the screen */
+#frost{position:fixed;inset:0;pointer-events:none;z-index:2;
+  box-shadow:inset 0 0 80px 14px rgba(190,225,255,.22),inset 0 0 0 3px rgba(235,248,255,.45);
+  background:
+    radial-gradient(circle at 0 0,rgba(235,248,255,.3),transparent 26%),
+    radial-gradient(circle at 100% 0,rgba(235,248,255,.3),transparent 26%),
+    radial-gradient(circle at 0 100%,rgba(235,248,255,.3),transparent 26%),
+    radial-gradient(circle at 100% 100%,rgba(235,248,255,.3),transparent 26%)}
+
+/* string of twinkling lights along the top */
+#lights{position:fixed;top:0;left:0;right:0;height:34px;pointer-events:none;z-index:3}
+#lights::before{content:"";position:absolute;left:0;right:0;top:4px;height:2px;background:#2c5b3c}
+#lights i{position:absolute;top:5px;width:10px;height:15px;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;
+  box-shadow:0 0 10px 3px currentColor;animation:twinkle 10s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:40}50%{opacity:.35}}
+
+/* candy-cane borders on the envelope and the letter */
+#envelope,#sheet{
+  border:12px solid transparent;
+  border-image:repeating-linear-gradient(45deg,#c8203c 0 12px,#fff 12px 24px) 8;
+}
+#sheet{box-shadow:0 14px 40px #0008,inset 0 0 28px rgba(255,255,255,.7)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#giftBtn:not([hidden]){animation:fadeUp 1.5s ease-out .4s both}
+/* surprise */
+#surprise{position:fixed;inset:0;z-index:4;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background: rgba(0, 0, 0, 0);}
+#surprise > *{pointer-events:auto}
+#sheet.away{opacity:0;pointer-events:none;transition:opacity 1s}
+#gif{display:block;width:min(600px,100%);border:6px solid var(--pink);box-shadow:0 14px 40px #0008}
+#gifnote{max-width:320px;text-align:center;font-size:14px}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="frost"></div>
+<div id="lights"></div>
+<div id="moon"></div>
+<canvas id="fx"></canvas>
+
+<main>
+  <button id="envelope" aria-label="Open">
+    <span id="flap"></span><span id="seal">☃︎</span><span id="to"></span>
+  </button>
+  <p class="hint" id="hint" hidden>Tap the envelope to open it</p>
+
+  <div id="sheet" hidden></div>
+
+  <div class="row">
+    <button class="btn" id="giftBtn" hidden>One more thing…</button>
+  </div>
+
+  <div id="surprise" hidden>
+    <img id="gif" src="rickroll.gif" alt="A surprise animation">
+    <p id="gifnote" hidden>Put a file named rickroll.gif in the same folder as this page and it will show here.</p>
+  </div>
+</main>
+
+<script>
+/* ===== YOUR LETTER: change these ===== */
+const TO = "Anyone";
+const LETTER = `<Hey, yes YOU! Happy Merry Jolly Holiday to you,  your fam, your pet, yourself, and to everyone who knows you>`;
+const GIF_FILE = "rickroll.gif";
+const MUSIC_FILE = "jingle-bell-rock.mp3";
+/* ===================================== */
+
+const $ = id => document.getElementById(id);
+const env = $('envelope'), sheet = $('sheet'), hint = $('hint');
+const giftBtn = $('giftBtn'), surprise = $('surprise'), gif = $('gif');
+/* Phones often have 'Reduce Motion' on, which would switch the animation off.
+   Set this to true if you want the page to obey that setting. */
+const calm = false;
+$('to').textContent = TO;
+gif.src = GIF_FILE;
+gif.onerror = () => { gif.hidden = true; $('gifnote').hidden = false; };
+
+/* ---------- night sky + fireworks (one drawing loop) ---------- */
+const sky = $('sky'), fx = $('fx');
+const sctx = sky.getContext('2d'), fctx = fx.getContext('2d');
+let stars = [], sparks = [], dots = [];
+
+let lastW = 0;
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);   // sharp on phone screens
+  for (const c of [sky, fx]){
+    c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+    c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  if (innerWidth !== lastW){      // phone address bar resizes only the height: keep the same stars
+    lastW = innerWidth;
+    stars = Array.from({length: Math.round(innerWidth * innerHeight / 5500)}, () => ({
+      x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+      r: Math.random() * 1.4 + 0.3, t: Math.random() * 6.28
+    }));
+  }
+}
+resize();
+addEventListener('resize', resize);
+
+function burst(x, y){
+  const hue = [340, 350, 330, 45, 200][Math.floor(Math.random() * 5)];
+  for (let i = 0; i < 70; i++){
+    const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 4.5;
+    sparks.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, hue});
+  }
+}
+function fireworks(count = 20){
+  if (calm) return;
+  for (let i = 0; i < count; i++)
+    setTimeout(() => burst(Math.random() * innerWidth, Math.random() * innerHeight * 0.55), i * 380);
+}
+
+/* ---------- fireworks that spell words, on a loop ---------- */
+const WORDS = ["⋆.ೃ࿔*:･", "·꙳⋆𖢔𖠰𖢔·꙳⋆","˙⋆✮⋆˚࿔","⋆. 𐂂 ˚","HOHO"];   // add your own words here
+let wordIndex = 0, show = null;
+
+function textBurst(word){
+  const wide = innerWidth >= 960;                             // computer: words go beside the letter
+  const W = wide ? Math.floor(Math.max(120, (innerWidth - 560) / 2 - 48))
+                 : Math.floor(Math.min(innerWidth * 0.92, 500)), H = 160;   // whole number needed
+  const cx = wide ? (wordIndex % 2 ? innerWidth - W / 2 - 24 : W / 2 + 24) : innerWidth / 2;
+  const cy = wide ? innerHeight * 0.5 : innerHeight * 0.15;
+  const off = document.createElement('canvas');             // hidden canvas to measure the word
+  off.width = W; off.height = H;
+  const o = off.getContext('2d');
+  let size = 200;
+  o.font = `bold ${size}px sans-serif`;
+  size = Math.min(size, size * (W * 0.9) / o.measureText(word).width);
+  o.font = `bold ${size}px sans-serif`;
+  o.textAlign = 'center'; o.textBaseline = 'middle';
+  o.fillText(word, W / 2, H / 2);
+  const px = o.getImageData(0, 0, W, H).data;
+  const hue = [340, 350, 45][wordIndex % 3];
+  for (let y = 0; y < H; y += 3){
+    for (let x = 0; x < W; x += 3){
+      if (px[(y * W + x) * 4 + 3] > 128){                   // this pixel is part of a letter
+        dots.push({x: cx + (Math.random() - 0.5) * 200, y: innerHeight,
+                   tx: cx - W / 2 + x, ty: cy - H / 2 + y, age: 0, hue});
+      }
+    }
+  }
+}
+
+function startShow(){
+  if (show) return;                                         // already running
+  let n = 0;
+  const next = () => {
+    n++;
+    if (n % 4 === 0) textBurst(WORDS[wordIndex++ % WORDS.length]);
+    else burst(Math.random() * innerWidth, Math.random() * innerHeight * 0.55);
+  };
+  next();
+  show = setInterval(next, 900);                           // one burst per second, forever
+}
+function stopShow(){ clearInterval(show); show = null; }
+
+function frame(now){
+  sctx.clearRect(0, 0, innerWidth, innerHeight);
+  for (const s of stars){
+    const a = calm ? 0.8 : 0.45 + 0.45 * Math.sin(now / 700 + s.t);
+    sctx.fillStyle = `rgba(255,236,242,${a})`;
+    sctx.beginPath(); sctx.arc(s.x, s.y, s.r, 0, 6.283); sctx.fill();
+  }
+  fctx.clearRect(0, 0, innerWidth, innerHeight);
+  for (const p of sparks){
+    p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.vx *= 0.99; p.life -= 0.011;
+    fctx.fillStyle = `hsla(${p.hue},100%,75%,${Math.max(p.life, 0)})`;
+    fctx.beginPath(); fctx.arc(p.x, p.y, 2.4, 0, 6.283); fctx.fill();
+  }
+  for (const p of dots){
+    p.x += (p.tx - p.x) * 0.08;                             // fly toward its spot in the letter
+    p.y += (p.ty - p.y) * 0.08;
+    p.age++;
+    const a = p.age < 130 ? 1 : Math.max(0, 1 - (p.age - 130) / 40);   // hold, then fade
+    fctx.fillStyle = `hsla(${p.hue},100%,80%,${a})`;
+    fctx.fillRect(p.x, p.y, 2.5, 2.5);
+  }
+  dots = dots.filter(p => p.age < 170);
+  sparks = sparks.filter(p => p.life > 0);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- typing the letter ---------- */
+let timer, animating = false;
+
+function done(){
+  animating = false;
+  clearTimeout(timer);
+  sheet.textContent = LETTER;
+  sheet.classList.remove('typing');
+  hint.hidden = true;
+  giftBtn.hidden = !surprise.hidden;
+}
+function type(){
+  clearTimeout(timer);
+  giftBtn.hidden = true;
+  sheet.textContent = '';
+  if (calm) return done();
+  animating = true;
+
+  const WORD_GAP = 180;
+  const LINE_PAUSE = 350;
+  let delay = 600;
+  for (const part of LETTER.split(/(\s+)/)){
+    if (!part) continue;
+    if (/^\s+$/.test(part)){
+      sheet.append(part);
+      if (part.includes('\n')) delay += LINE_PAUSE;
+      continue;
+    }
+    const w = document.createElement('span');
+    w.className = 'pop';
+    w.textContent = part;
+    w.style.animationDelay = delay + 'ms';
+    sheet.append(w);
+    delay += WORD_GAP;
+  }
+  timer = setTimeout(done, delay + 900);
+}
+
+/* ---------- opening the envelope ---------- */
+env.onclick = () => {
+  env.classList.add('open'); env.disabled = true;
+  startShow();                                    // fireworks loop starts when the letter is opened
+  setTimeout(() => { env.hidden = true; hint.hidden = true; sheet.classList.add('flipin'); sheet.hidden = false; type(); }, 600);
+};
+
+
+/* ---------- the surprise after reading ---------- */
+let music;
+giftBtn.onclick = () => {
+  giftBtn.hidden = true;
+  surprise.hidden = false;
+  sheet.classList.add('away');
+  fireworks(5);
+  music = new Audio(MUSIC_FILE);
+  music.loop = true;
+  music.play().catch(() => {});   // no music file yet: the page still works
+  surprise.scrollIntoView({behavior: calm ? 'auto' : 'smooth', block: 'center'});
+  ["MERRY", "XMAS"].forEach((w, i) => {
+  setTimeout(() => { wordIndex++; textBurst(w); }, 600 + i * 1800);
+});
+};
+const lightsBox = $('lights');
+function buildLights(){
+  lightsBox.textContent = '';
+  const gap = 34, colors = ['#ff3b5c', '#2fd36b', '#ffd23f', '#ff8ac0', '#5cc8ff'];
+  for (let i = 0; i * gap < innerWidth + gap; i++){
+    const bulb = document.createElement('i');
+    bulb.style.left = i * gap + 'px';
+    bulb.style.background = colors[i % colors.length];
+    bulb.style.color = colors[i % colors.length];
+    bulb.style.animationDelay = (i % 5) * 0.4 + 's';
+    lightsBox.append(bulb);
+  }
+}
+buildLights();
+addEventListener('resize', buildLights);
+</script>
+</body>
+</html>
