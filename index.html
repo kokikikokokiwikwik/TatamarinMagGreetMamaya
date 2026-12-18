@@ -8,16 +8,17 @@
 <style>
   @font-face {
   font-family: 'CraftXmas';
-  src: url('craftxmas.ttf');
+  src: url('craftxmas.otf') format('opentype');
 }
 /* COLORS: change these to restyle everything */
 :root{
-  --pink:#ffd9e2;       /* paper and envelope */
-  --pink-deep:#f4b6c6;  /* envelope flap */
-  --maroon:#7a1f33;     /* ink, seal, button */
+  --pink:#7f0622;       /* paper and envelope */
+  --pink-deep:#580016;  /* envelope flap */
+  --maroon:#ffb3c2;     /* ink, seal, button */
   --sky-top:#070b24;
   --sky-mid:#161a45;
-  --sky-low:#3a2150;
+  --sky-low:#2a173a;
+  --word-anim:drop;     /* how the words appear: drop, ink or mist */
   color-scheme:dark;
 }
 html,body{margin:0;min-height:100%}
@@ -43,11 +44,11 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:4px}
 #envelope{position:relative;width:min(360px,100%);aspect-ratio:1/1;border:0;padding:0;
   background:var(--pink);box-shadow:0 14px 40px #0008;color:var(--maroon)}
 #flap{position:absolute;inset:0 0 auto;height:58%;background:var(--pink-deep);
-  clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .6s}
+  border-radius:0 0 50% 50% / 0 0 100% 100%;transform-origin:top;transition:transform .6s}
 #seal{position:absolute;left:50%;top:50%;translate:-50% -50%;width:80px;height:58px;border-radius:50%;
   background:var(--maroon);color:var(--pink);display:grid;place-items:center;font-size:40px;
   box-shadow:inset 0 0 0 30px #0003;transition:opacity .5s}
-#to{position:absolute;bottom:8%;left:8%;right:8%;text-align:center;font:600 40px/1.1 CraftXmas,cursive;-webkit-text-stroke: 1px #fff;
+#to{position:absolute;bottom:8%;left:8%;right:8%;text-align:center;font:400 40px/1.1 CraftXmas, 'Courier Prime', monospace;-webkit-text-stroke: 1px #fff;
 paint-order: stroke fill;
   text-shadow:0 0 10px rgb(255, 255, 255)}
 /* card turning: the envelope turns edge-on, then the letter turns in */
@@ -59,7 +60,7 @@ paint-order: stroke fill;
 /* letter */
 #sheet{box-sizing:border-box;width:min(360px,100%);min-height:300px;background:var(--pink);color:var(--maroon);
   padding:36px 28px;box-shadow:0 14px 40px #0008;font-size:35px;line-height:1.0;
-  white-space:pre-wrap;overflow-wrap:anywhere;font-family: 'CraftXmas', 'Courier Prime', monospace;-webkit-text-stroke: 1.5px #fff;
+  white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;font-family: 'CraftXmas', 'Courier Prime', monospace;-webkit-text-stroke: 1.5px #fff;
 paint-order: stroke fill;
   position:relative;transition:opacity 1s}
 #sheet.typing::after{content:"|";animation:fade .8s steps(1) infinite}
@@ -69,10 +70,26 @@ paint-order: stroke fill;
 .btn.ghost{background:none;border-color:currentColor;color:var(--pink)}
 .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:justify}
 
-.pop{display:inline-block;opacity:0;animation:pop .8s cubic-bezier(.2,1.5,.4,1) forwards}
+.pop{display:inline-block;opacity:0;animation:var(--word-anim,drop) .9s cubic-bezier(.2,1.2,.4,1) forwards}
+/* drop: words fall in like snow and settle */
+@keyframes drop{
+  0%  {opacity:0;transform:translateY(-46px) rotate(-10deg);text-shadow:0 0 0 transparent}
+  60% {opacity:1;transform:translateY(5px) rotate(3deg);text-shadow:0 0 14px #fff,0 0 26px #2d0e16}
+  100%{opacity:1;transform:none;text-shadow:0 0 0 transparent}
+}
+/* ink: each word is written from left to right */
+@keyframes ink{
+  from{opacity:1;clip-path:inset(-30% 100% -30% -10%)}
+  to  {opacity:1;clip-path:inset(-30% -10% -30% -10%)}
+}
+/* mist: words clear up out of a frosty blur */
+@keyframes mist{
+  from{opacity:0;filter:blur(30px);transform:translateY(14px)}
+  to  {opacity:1;filter:blur(0);transform:none}
+}
 @keyframes pop{
   0%  {opacity:0;transform:scale(.3);text-shadow:0 0 0 transparent}
-  45% {opacity:1;transform:scale(1.3);text-shadow:0 0 10px #fff,0 0 22px #ff2d6a,0 0 40px #ff2d6a}
+  45% {opacity:1;transform:scale(1.3);text-shadow:0 0 10px #fff,0 0 22px #f7fed9,0 0 40px #500a1e}
   100%{opacity:1;transform:scale(1);text-shadow:0 0 0 transparent}
 }
 /* shimmer sweeping across the paper */
@@ -92,7 +109,7 @@ paint-order: stroke fill;
 #frost{position:fixed;inset:0;pointer-events:none;z-index:2;
   box-shadow:inset 0 0 80px 14px rgba(190,225,255,.22),inset 0 0 0 3px rgba(235,248,255,.45);
   background:
-    radial-gradient(circle at 0 0,rgba(235,248,255,.3),transparent 26%),
+    radial-gradient(circle at 0 0,rgba(0, 50, 77, 0.3),transparent 26%),
     radial-gradient(circle at 100% 0,rgba(235,248,255,.3),transparent 26%),
     radial-gradient(circle at 0 100%,rgba(235,248,255,.3),transparent 26%),
     radial-gradient(circle at 100% 100%,rgba(235,248,255,.3),transparent 26%)}
@@ -148,8 +165,8 @@ paint-order: stroke fill;
 
 <script>
 /* ===== YOUR LETTER: change these ===== */
-const TO = "GREETINGS HOMAN";
-const LETTER = `<Hey, yes YOU! Happy Merry Jolly Holiday to your FAMILY, your PETS, YOURSELF, and to EVERYONE WHO KNOWS YOU!>`;
+const TO = "to Homan";
+const LETTER = `Hey Homan, yes YOU! Happy Merry Jolly Holiday to your family, your pet, yourself, and to everyone who knows you`;
 const GIF_FILE = "rickroll.gif";
 const MUSIC_FILE = "jingle-bell-rock.mp3";
 /* ===================================== */
@@ -201,7 +218,7 @@ function fireworks(count = 20){
 }
 
 /* ---------- fireworks that spell words, on a loop ---------- */
-const WORDS = ["⋆.ೃ࿔*:･", "·꙳⋆𖢔𖠰𖢔·꙳⋆","˙⋆✮⋆˚࿔","⋆. 𐂂 ˚","⋆✴︎˚｡⋆"];   // add your own words here
+const WORDS = ["⋆.ೃ࿔*:･", "·꙳⋆𖢔𖠰𖢔·꙳⋆","˙⋆✮⋆˚࿔","⋆. 𐂂 ˚","⋆˚꩜｡"];   // add your own words here
 let wordIndex = 0, show = null;
 
 function textBurst(word){
@@ -240,7 +257,7 @@ function startShow(){
     else burst(Math.random() * innerWidth, Math.random() * innerHeight * 0.55);
   };
   next();
-  show = setInterval(next, 1000);                           // one burst per second, forever
+  show = setInterval(next, 900);                           // one burst per second, forever
 }
 function stopShow(){ clearInterval(show); show = null; }
 
